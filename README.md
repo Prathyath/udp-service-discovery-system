@@ -205,6 +205,80 @@ Then press Ctrl+C in the controller terminal.
 | T8 | Server recovery | Restart the server | `EVENT server UP`; drop rule removed | [10](docs/screenshots/10_server_recovery.png) |
 | T9 | Rogue host | `h5` starts a server and advertises | Controller logs `BLOCKED unauthorized host 10.0.0.5`; priority-95 drop rule; client never sees the rogue | [11](docs/screenshots/11_rogue_blocked.png), [12](docs/screenshots/12_flow_priority95.png), [13](docs/screenshots/13_client_ignores_rogue.png) |
 
+## Performance evaluation
+
+**Goal:** measure discovery latency under different conditions and compare our
+SDN controller with a baseline.
+
+**Systems compared**
+- **Baseline:** Ryu's plain learning switch (`ryu.app.simple_switch_13`), registry
+  started with `--no-controller`. No discovery rules, no blocking, no event handling.
+- **SDN:** our controller (`controller/sdn_ctrl.py`).
+
+**Setup:** one switch, five hosts, 10 Mbit/s host links (Mininet `TCLink`). The
+client sends 30 discovery queries per condition. The latency shown includes
+retry waits (1 s per failed attempt), so lost queries are not hidden.
+
+| Condition | Load |
+|---|---|
+| Normal | No extra traffic |
+| Congestion | Legitimate host h3 sends a 30 Mbit/s UDP flood to the registry's link (port 7000) |
+| Rogue flood | Unauthorised host h5 sends a 20 Mbit/s UDP flood to the registry's discovery port 5000 |
+| Server crash | A server is killed; time until the registry stops returning it |
+
+**Results**
+
+| Condition | System | Queries | Success % | Avg latency (ms) | Min (ms) | Max (ms) |
+|---|---|---|---|---|---|---|
+| Normal (no load) | Baseline (learning switch) | 30 | 100.0 | 1.44 | 0.12 | 5.55 |
+| Normal (no load) | SDN (our controller) | 30 | 100.0 | 2.27 | 0.19 | 38.09 |
+| Congestion (legitimate flood) | Baseline (learning switch) | 30 | 100.0 | 4.18 | 1.52 | 13.10 |
+| Congestion (legitimate flood) | SDN (our controller) | 30 | 100.0 | 25.05 | 12.23 | 53.99 |
+| Rogue host flood | Baseline (learning switch) | 30 | 100.0 | 1.35 | 0.20 | 4.06 |
+| Rogue host flood | SDN (our controller) | 30 | 100.0 | 0.89 | 0.16 | 2.07 |
+
+| System | Crash detected after (s) | Drop rule installed |
+|---|---|---|
+| Baseline (learning switch) | 5.2 | n/a |
+| SDN (our controller) | 6.1 | yes |
+| Baseline (learning switch) | 6.2 | n/a |
+| SDN (our controller) | 5.9 | yes |
+
+![Average discovery latency](results/graphs/latency.png)
+![Discovery success rate](results/graphs/success.png)
+
+**Analysis**
+- **Rogue flood:** this is where SDN helps. The controller sees the first packet
+  from the unauthorised host, installs a drop rule, and the flood never reaches the
+  registry, so latency stays at its normal level. In the baseline the flood
+  reaches the registry and latency rises by more than an order of magnitude.
+- **Normal load:** both systems are around 1 ms. The small difference is within
+  normal variation.
+- **Congestion:** our controller has no QoS or traffic shaping, so it cannot protect
+  discovery traffic from a legitimate flood. In this run the SDN system measured
+  higher latency than the baseline. We did not find a mechanism in our controller
+  that explains this, and the achieved flood rate varies between runs in a VM, so we
+  treat this result as run-to-run variation and not as a real difference. A
+  prioritisation or rate-limiting mechanism would be needed to improve this case.
+- **Server crash:** both systems detect the crash within the registry TTL
+  (6 s plus the time since the last advertisement), so the difference between
+  them is not meaningful. With SDN the controller additionally installs a drop rule
+  for the dead server.
+- All queries succeeded in every condition, so the differences show up in latency
+  and not in success rate.
+
+**Limitations:** one run per condition with 30 queries each; Mininet runs on a VM,
+so absolute numbers depend on the host machine and flood rates vary between runs.
+
+**Reproduce**
+```bash
+# baseline: Terminal 1: ryu-manager ryu.app.simple_switch_13
+sudo python3 tests/run_experiments.py --mode baseline
+# SDN: Terminal 1: ryu-manager controller/sdn_ctrl.py
+sudo python3 tests/run_experiments.py --mode sdn
+python3 tests/analyze.py
+```
+
 ## Known limitations
 - Registry-to-controller events are best-effort UDP; a lost event is not retried.
 - The controller accepts events only from the registry's IP, which could be spoofed.

@@ -1,0 +1,5 @@
+mode,detect_s,drop_rule
+baseline,5.2,n/a
+sdn,6.1,yes
+baseline,6.2,n/a
+sdn,5.9,yes
