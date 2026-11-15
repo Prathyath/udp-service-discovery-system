@@ -45,6 +45,7 @@ flowchart LR
 | Client | `src/client.py` | Queries the registry, retries on timeout, measures latency, can call the discovered service |
 | Controller | `controller/sdn_ctrl.py` | Learning switch, discovery-traffic flows, rogue-host blocking, flow-stats monitoring |
 | Topology | `topology/topo.py` | One switch, five hosts, remote controller; the VM root namespace is attached as 10.0.0.254 so the registry can reach the controller |
+| Experiments | `tests/run_experiments.py`, `tests/analyze.py` | Run the baseline and SDN experiments, summarise results and draw graphs |
 
 ## 4. Application protocol (UDP, text, `|` separated)
 | Message | Direction | Example |
@@ -100,10 +101,13 @@ priority-95 drop rule, after which the switch drops that host's discovery
 traffic without involving the controller. The controller polls flow statistics
 every 5 s and logs request, reply and blocked-packet counts.
 
-## 7. Implemented and planned extensions
-- Implemented: registry notifies the controller of server up/down events; the controller drops traffic to dead servers and restores it on recovery
-- Redundant topology with link-failure rerouting
-- Congestion and performance experiments against a plain learning-switch baseline
+## 7. Extensions and scope
+- Implemented: the registry notifies the controller of server up/down events, and
+  the controller drops traffic to dead servers and restores it on recovery.
+- Implemented: performance experiments against a plain learning-switch baseline
+  (`tests/run_experiments.py`, `tests/analyze.py`); results are in the README.
+- Out of scope: redundant topology and link-failure rerouting (not part of the
+  assigned requirements). The topology has a single switch.
 
 ## 8. How to run
 1. Controller: `source venv/bin/activate && ryu-manager controller/sdn_ctrl.py`

@@ -44,6 +44,7 @@ src/server.py            UDP service provider
 src/client.py            UDP discovery client + latency measurement
 docs/architecture.md     Architecture, protocol, flow table
 docs/screenshots/        Test evidence
+tests/                   Performance experiments and analysis scripts
 results/                 Logs and measurements (logs are git-ignored)
 ```
 
@@ -284,8 +285,16 @@ python3 tests/analyze.py
 - The controller accepts events only from the registry's IP, which could be spoofed.
 - The rogue-host rule blocks all discovery traffic from that host, since
   `ADVERTISE` and `DISCOVER` share UDP port 5000.
-- The current topology has a single switch; no link-failure rerouting yet.
+- The topology has a single switch. Link-failure rerouting was not part of the
+  assigned requirements and is not implemented.
+- The controller has no QoS or rate limiting, so it cannot protect discovery
+  traffic from a flood by a legitimate host (see the congestion result above).
+- Performance results come from one run per condition (30 queries) on a VM, so
+  absolute numbers vary between runs.
 
 ## Status
-- D1: sockets, Mininet topology, controller, socket-SDN integration, initial tests: done
-- D2: link-failure rerouting, performance evaluation against a baseline, final report: in progress
+Complete.
+- D1: UDP sockets, Mininet topology, Ryu controller, socket-SDN integration, initial tests
+- D2: dynamic SDN behaviour (rogue-host blocking, dead-server drop rules, flow monitoring),
+  challenging scenarios (rogue host, flood, server crash), performance evaluation
+  against a baseline, documentation
