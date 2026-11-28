@@ -48,26 +48,6 @@ tests/                   Performance experiments and analysis scripts
 results/                 Logs and measurements (logs are git-ignored)
 ```
 
-## Setup (Ubuntu 20.04 / 22.04 VM)
-```bash
-sudo apt update && sudo apt upgrade -y
-sudo apt install mininet openvswitch-switch git python3-pip -y
-```
-
-Ryu 4.34 does not build on new Python versions, so use Python 3.9 in a venv:
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-source ~/.local/bin/env
-git clone https://github.com/Prathyath/udp-service-discovery-system.git
-cd udp-service-discovery-system
-uv venv --python 3.9 venv
-source venv/bin/activate
-uv pip install "setuptools==58.0.4" wheel "eventlet==0.30.2"
-uv pip install --no-build-isolation "ryu==4.34"
-ryu-manager --version        # ryu-manager 4.34
-```
-The registry, server and client use only the Python standard library.
-
 ## How to run
 Always run from the repository root. Start the controller first.
 
